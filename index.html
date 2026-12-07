@@ -1,1 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Do Splitting Expenses</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4">
+<div class="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-6 mt-6">
+<h1 class="text-3xl font-bold text-center">Do Splitting 💸</h1>
+<p class="text-center text-gray-500 mb-6">Friends expenses, without the drama</p>
 
+<div class="flex gap-2 mb-4">
+<input id="friendInput" type="text" placeholder="Enter friend name" class="flex-1 border rounded-lg px-3 py-2">
+<button onclick="addFriend()" class="bg-black text-white px-4 py-2 rounded-lg">Add</button>
+</div>
+
+<div id="friendsList" class="flex flex-wrap gap-2 mb-6"></div>
+
+<div class="space-y-3">
+<select id="paidBy" class="w-full border rounded-lg px-3 py-2"></select>
+<input id="desc" type="text" placeholder="What was it for? e.g. Pizza" class="w-full border rounded-lg px-3 py-2">
+<input id="amount" type="number" placeholder="Amount ₹" class="w-full border rounded-lg px-3 py-2">
+<button onclick="addExpense()" class="w-full bg-green-500 text-white py-2 rounded-lg font-bold">Add Expense</button>
+</div>
+
+<div id="result" class="mt-6"></div>
+<button onclick="localStorage.clear(); location.reload();" class="text-xs text-red-500 underline mt-4">Clear All Data</button>
+</div>
+
+<script>
+let friends = JSON.parse(localStorage.getItem('friends') || '[]');
+let expenses = JSON.parse(localStorage.getItem('expenses') || '[]');
+function save(){ localStorage.setItem('friends', JSON.stringify(friends)); localStorage.setItem('expenses', JSON.stringify(expenses)); }
+function addFriend(){
+  let name = document.getElementById('friendInput').value.trim();
+  if(!name) return;
+  if(!friends.includes(name)) friends.push(name);
+  document.getElementById('friendInput').value='';
+  save(); render();
+}
+function addExpense(){
+  let paidBy = document.getElementById('paidBy').value;
+  let desc = document.getElementById('desc').value;
+  let amount = parseFloat(document.getElementById('amount').value);
+  if(!paidBy || !desc || !amount) return alert('Fill all fields');
+  expenses.push({paidBy, desc, amount});
+  document.getElementById('desc').value=''; document.getElementById('amount').value='';
+  save(); render();
+}
+function render(){
+  document.getElementById('friendsList').innerHTML = friends.map(f=>`<span class="bg-gray-100 px-3 py-1 rounded-full text-sm">${f}</span>`).join('');
+  document.getElementById('paidBy').innerHTML = friends.map(f=>`<option>${f}</option>`).join('');
+  let balances = {}; friends.forEach(f=>balances[f]=0);
+  expenses.forEach(e=>{
+    let share = e.amount / friends.length;
+    friends.forEach(f=>balances[f]-=share);
+    balances[e.paidBy]+=e.amount;
+  });
+  let html = '<h2 class="font-bold mb-2">Settlements</h2>';
+  let has = false;
+  for(let f in balances){
+    if(balances[f] < -1){
+      has = true;
+      html += `<div class="bg-yellow-100 p-3 rounded-lg mb-2">${f} needs to pay ₹${Math.abs(balances[f]).toFixed(0)}</div>`;
+    }
+  }
+  if(!has) html += '<p class="text-gray-500">No settlements yet. Add an expense.</p>';
+  html += '<div class="mt-4">' + expenses.map(e=>`<div class="text-sm border-b py-2">${e.desc} - ₹${e.amount} paid by ${e.paidBy}</div>`).join('') + '</div>';
+  document.getElementById('result').innerHTML = html;
+}
+render();
+</script>
+</body>
+</html>
